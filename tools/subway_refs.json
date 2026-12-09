@@ -1,0 +1,152 @@
+{
+ "4": {
+  "colour": "#009BCE",
+  "name": "수도권 전철 4호선",
+  "route": "subway"
+ },
+ "수인·분당": {
+  "colour": "#ECA300",
+  "name": "수인·분당선",
+  "route": "train"
+ },
+ "서해": {
+  "colour": "#5EAC41",
+  "name": "수도권 전철 서해선",
+  "route": "train"
+ },
+ "202": {
+  "colour": "#8FC31E",
+  "name": "서해선 (서화성~홍성 구간)",
+  "route": "train"
+ },
+ "인천1": {
+  "colour": "#B4C7E7",
+  "name": "인천 도시철도 1호선",
+  "route": "subway"
+ },
+ "용인": {
+  "colour": "#44A436",
+  "name": "용인 경전철",
+  "route": "light_rail"
+ },
+ "신분당": {
+  "colour": "#B81B30",
+  "name": "신분당선",
+  "route": "train"
+ },
+ "201": {
+  "colour": null,
+  "name": "경부선 (부산역 행)",
+  "route": "train"
+ },
+ "경강": {
+  "colour": "#0B318F",
+  "name": "수도권 전철 경강선",
+  "route": "train"
+ },
+ "1": {
+  "colour": "#004A85",
+  "name": "수도권 전철 1호선",
+  "route": "subway"
+ },
+ "GTX-A": {
+  "colour": "#AB087D",
+  "name": "수도권 광역급행철도 A선",
+  "route": "train"
+ },
+ "204": {
+  "colour": null,
+  "name": "KTX 중부내륙선",
+  "route": "train"
+ },
+ "3": {
+  "colour": "#ED6C00",
+  "name": "수도권 전철 3호선",
+  "route": "subway"
+ },
+ "9": {
+  "colour": "#A49D87",
+  "name": "서울 지하철 9호선",
+  "route": "subway"
+ },
+ "공항철도": {
+  "colour": "#0079AC",
+  "name": "인천국제공항철도 일반열차",
+  "route": "train"
+ },
+ "경의·중앙": {
+  "colour": "#6AC2B3",
+  "name": "경의·중앙선",
+  "route": "train"
+ },
+ "I2": {
+  "colour": "#F4A462",
+  "name": "인천 도시철도 2호선",
+  "route": "light_rail"
+ },
+ "AREX": {
+  "colour": "#0079AC",
+  "name": "인천국제공항철도 직통열차",
+  "route": "train"
+ },
+ "김포 골드라인": {
+  "colour": "#957326",
+  "name": "김포 골드라인",
+  "route": "light_rail"
+ },
+ "7": {
+  "colour": "#6E7E31",
+  "name": "서울 지하철 7호선",
+  "route": "subway"
+ },
+ "2": {
+  "colour": "#00A23F",
+  "name": "서울 지하철 2호선",
+  "route": "subway"
+ },
+ "8": {
+  "colour": "#D11D70",
+  "name": "서울 지하철 8호선",
+  "route": "subway"
+ },
+ "6": {
+  "colour": "#7C4932",
+  "name": "서울 지하철 6호선",
+  "route": "subway"
+ },
+ "5": {
+  "colour": "#794698",
+  "name": "서울 지하철 5호선",
+  "route": "subway"
+ },
+ "U": {
+  "colour": "#F0831E",
+  "name": "의정부경전철",
+  "route": "light_rail"
+ },
+ "W": {
+  "colour": "#BACC50",
+  "name": "우이신설선",
+  "route": "light_rail"
+ },
+ "경춘": {
+  "colour": "#007A62",
+  "name": "수도권 전철 경춘선",
+  "route": "train"
+ },
+ "Silim": {
+  "colour": "#6789CA",
+  "name": "서울 경전철 신림선",
+  "route": "light_rail"
+ },
+ "222, 223, 224": {
+  "colour": null,
+  "name": "222, 223, 224 Pyongyang (Kalli) - Kaesong",
+  "route": "train"
+ },
+ "142, 143, 144, 145": {
+  "colour": null,
+  "name": "Sinuiju - Kaesong",
+  "route": "train"
+ }
+}

@@ -317,6 +317,7 @@
         <div class="top">
             <h1>🎬 서울·경기 영화관 지도</h1>
             <span class="count" id="count">불러오는 중…</span>
+            <button class="chip" id="subway" aria-pressed="false" title="수도권 전철 노선 표시">🚇 지하철</button>
             <button class="reset" id="reset">필터 초기화</button>
         </div>
         <div class="rows">
@@ -402,6 +403,45 @@
             return b;
         }
 
+        let subwayLayer = null, subwayBusy = false;
+
+        async function toggleSubway(on, btn) {
+            if (!on) {
+                if (subwayLayer) map.removeLayer(subwayLayer);
+                return;
+            }
+            if (subwayLayer) { map.addLayer(subwayLayer); return; }
+            if (subwayBusy) return;
+            subwayBusy = true;
+            const label = btn.textContent;
+            btn.textContent = "🚇 불러오는 중…";
+            try {
+                const res = await fetch("data/subway.geojson");
+                if (!res.ok) throw new Error(res.status);
+                const gj = await res.json();
+                subwayLayer = L.geoJSON(gj, {
+                    pane: "subway",
+                    style: f => ({
+                        color: f.properties.color || "#888",
+                        weight: 3.5, opacity: .8, lineCap: "round", lineJoin: "round"
+                    }),
+                    onEachFeature: (f, layer) => {
+                        layer.bindTooltip(f.properties.name || f.properties.ref, { sticky: true });
+                        layer.on("mouseover", () => layer.setStyle({ weight: 6, opacity: 1 }));
+                        layer.on("mouseout", () => layer.setStyle({ weight: 3.5, opacity: .8 }));
+                    }
+                }).addTo(map);
+                btn.textContent = label;
+            } catch (err) {
+                console.error(err);
+                btn.textContent = "🚇 불러오기 실패";
+                btn.setAttribute("aria-pressed", "false");
+                setTimeout(() => { btn.textContent = label; }, 2500);
+            } finally {
+                subwayBusy = false;
+            }
+        }
+
         async function init() {
             map = L.map("map", { zoomControl: true }).setView([37.52, 127.0], 10);
             L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -409,8 +449,17 @@
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             }).addTo(map);
 
+            map.createPane("subway");
+            map.getPane("subway").style.zIndex = 350;
+
             markers = L.markerClusterGroup({ maxClusterRadius: 45, showCoverageOnHover: false });
             map.addLayer(markers);
+
+            document.getElementById("subway").onclick = e => {
+                const on = e.currentTarget.getAttribute("aria-pressed") === "true";
+                e.currentTarget.setAttribute("aria-pressed", String(!on));
+                toggleSubway(!on, e.currentTarget);
+            };
 
             const legend = L.control({ position: "bottomright" });
             legend.onAdd = () => {
@@ -441,7 +490,8 @@
             document.getElementById("reset").onclick = () => {
                 state.brands.clear(); state.specials.clear(); state.q = "";
                 document.getElementById("q").value = "";
-                document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", "false"));
+                document.querySelectorAll("#brands .chip, #specials .chip")
+                    .forEach(c => c.setAttribute("aria-pressed", "false"));
                 render();
             };
 

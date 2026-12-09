@@ -16,16 +16,18 @@
 - 브랜드별 색상 마커 + 클러스터링
 - 브랜드 필터 / 특별관 필터(복수 선택 시 OR) / 지점명 검색
 - 마커 클릭 → 보유 특별관 뱃지, 주소, 카카오맵·네이버지도 바로가기
+- 🚇 **수도권 전철 노선 토글** — 25개 노선을 실제 노선색으로 겹쳐 보기 (최초 토글 시 지연 로딩)
 - 모바일 대응, 다크모드 자동(타일은 CSS 필터로 반전)
 
 ## 구조
 
-빌드 단계 없음. 정적 파일 2개가 전부다.
+빌드 단계 없음. 정적 파일 몇 개가 전부다.
 
 ```
-index.html          # 지도 + 필터 UI
-data/theaters.json  # 지점 데이터 (180건)
-tools/              # 데이터 갱신용 스크립트와 원본 목록
+index.html           # 지도 + 필터 UI
+data/theaters.json   # 지점 데이터 (180건)
+data/subway.geojson  # 수도권 전철 25개 노선 (210KB)
+tools/               # 데이터 갱신용 스크립트와 원본 목록
 ```
 
 - **Leaflet 1.9.4** + **Leaflet.markercluster 1.5.3** (cdnjs, SRI 적용)
@@ -45,7 +47,7 @@ tools/              # 데이터 갱신용 스크립트와 원본 목록
 }
 ```
 
-`"approx": true`가 붙은 11건은 정확한 좌표를 못 찾아 **동 단위로 근사**한 지점이다(팝업에 "위치 근사" 표기).
+`"approx": true`가 붙은 6건은 정확한 좌표를 못 찾아 **동 단위로 근사**한 지점이다(팝업에 "위치 근사" 표기).
 
 ### 출처
 
@@ -57,6 +59,7 @@ tools/              # 데이터 갱신용 스크립트와 원본 목록
 | 롯데시네마 지점·특별관·좌표 | 롯데시네마 예매 데이터 API |
 | CGV 좌표 | OpenStreetMap Nominatim 주소 지오코딩 |
 | 롯데시네마 행정구역 판별 | Nominatim 역지오코딩 |
+| 지하철 노선 | OpenStreetMap Overpass API (`route=subway/light_rail/train` 릴레이션) |
 
 ### 범위 메모
 
@@ -65,6 +68,7 @@ tools/              # 데이터 갱신용 스크립트와 원본 목록
 - 메가박스 **COMFORT by MEGA**는 좌석 사양이고 보유 지점이 60곳 이상이라 특별관 태그에서 뺐다.
   그 외 브랜드가 자사 "특별관"으로 분류한 항목은 좌석 등급(리클라이너·씨네커플 등)도 그대로 넣었다.
 - 좌표는 OSM/브랜드 제공값 기준이라 건물 입구 단위 오차가 있을 수 있다.
+- 지하철 노선은 OSM 선로 형상을 약 20m 허용오차로 단순화해 담았다. KTX·일반철도(경부선, 중부내륙선 등)는 제외.
 
 ## 갱신
 
@@ -83,3 +87,13 @@ python3 tools/mega_fetch.py && python3 tools/build.py
 ```
 
 `tools/geo_cache.json`에 지오코딩 결과가 캐시되므로 재실행은 빠르다.
+
+지하철 노선은 따로 돌린다. `subway_fetch.py`가 노선 목록(ref·색상)을 모으고,
+`subway_build.py`가 노선별 선로 형상을 받아 단순화한 뒤 `data/subway.geojson`을 만든다.
+제외할 노선은 `tools/subway_skip.json`에 ref를 적는다.
+
+```bash
+python3 tools/subway_fetch.py && python3 tools/subway_build.py
+```
+
+Overpass 공개 미러는 레이트리밋이 잦아 스크립트에 백오프 재시도가 들어 있다.
