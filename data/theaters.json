@@ -73,9 +73,8 @@
   "region": "경기",
   "addr": "경기도 고양시 덕양구 행신동 762-2",
   "specials": [],
-  "lat": 37.619447,
-  "lng": 126.837217,
-  "approx": true
+  "lat": 37.613515,
+  "lng": 126.834495
  },
  {
   "brand": "CGV",
@@ -236,9 +235,8 @@
    "CINE & FORET",
    "SCREENX"
   ],
-  "lat": 37.268208,
-  "lng": 127.02938,
-  "approx": true
+  "lat": 37.263775,
+  "lng": 127.032194
  },
  {
   "brand": "CGV",
@@ -338,9 +336,8 @@
   "region": "경기",
   "addr": "경기도 안양시 동안구 동안로 119",
   "specials": [],
-  "lat": 37.377984,
-  "lng": 126.954322,
-  "approx": true
+  "lat": 37.389178,
+  "lng": 126.951145
  },
  {
   "brand": "CGV",
@@ -511,9 +508,8 @@
   "specials": [
    "Dolby Atmos"
   ],
-  "lat": 37.010527,
-  "lng": 127.258715,
-  "approx": true
+  "lat": 37.01214,
+  "lng": 127.257172
  },
  {
   "brand": "CGV",
@@ -832,9 +828,8 @@
   "region": "경기",
   "addr": "경기도 화성시 봉담읍 동화길 51",
   "specials": [],
-  "lat": 37.19482,
-  "lng": 126.94288,
-  "approx": true
+  "lat": 37.219179,
+  "lng": 126.955265
  },
  {
   "brand": "CGV",
