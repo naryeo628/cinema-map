@@ -1,0 +1,15 @@
+{
+ "CGV 배곧":                  {"lat": 37.367856, "lng": 126.730555, "approx": false},
+ "CGV 스타필드시티위례":      {"lat": 37.480242, "lng": 127.148409, "approx": false},
+ "CGV 구리갈매":              {"lat": 37.625620, "lng": 127.111785, "approx": true},
+ "CGV 안성":                  {"lat": 37.010527, "lng": 127.258715, "approx": true},
+ "CGV Drive In 용인 크랙사이드": {"lat": 37.235742, "lng": 127.188608, "approx": true},
+ "CGV 고양행신":              {"lat": 37.619447, "lng": 126.837217, "approx": true},
+ "CGV 기흥":                  {"lat": 37.274850, "lng": 127.122590, "approx": true},
+ "CGV 동수원":                {"lat": 37.268208, "lng": 127.029380, "approx": true},
+ "CGV 동탄그랑파사쥬":        {"lat": 37.160720, "lng": 127.092960, "approx": true},
+ "CGV 범계":                  {"lat": 37.377984, "lng": 126.954322, "approx": true},
+ "CGV 파주운정":              {"lat": 37.730348, "lng": 126.759905, "approx": true},
+ "CGV 포천":                  {"lat": 37.827933, "lng": 127.145874, "approx": true},
+ "CGV 화성봉담":              {"lat": 37.194820, "lng": 126.942880, "approx": true}
+}

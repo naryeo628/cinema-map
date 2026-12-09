@@ -1,0 +1,6 @@
+tools/geo_cache.json
+tools/mlist.html
+tools/lotte.json
+tools/mega_detail.json
+*.pyc
+__pycache__/
