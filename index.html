@@ -315,6 +315,12 @@
             color: var(--text);
         }
 
+        /* 지도를 드래그하면 그 위의 컨트롤 글자가 선택되는 것 막기 */
+        .leaflet-control {
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
         .legend {
             background: var(--panel);
             padding: 8px 10px;
