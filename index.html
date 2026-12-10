@@ -630,8 +630,13 @@
 
         // 선택한 지역에 걸친 노선만 그린다. 1호선처럼 여러 지역에 걸친 노선은
         // 그중 한 곳만 켜져 있어도 전 구간을 보여준다.
+        const LINE_BASE = { weight: 3.5, opacity: .8 };
+        const LINE_HI = { weight: 6, opacity: 1 };
+        let pinnedLine = null;          // 클릭으로 고정해 둔 노선
+
         function renderSubway() {
             if (subwayLayer) { map.removeLayer(subwayLayer); subwayLayer = null; }
+            pinnedLine = null;          // 레이어를 다시 그리면 고정도 풀린다
             if (!subwayData || !state.subway) return;
             subwayLayer = L.geoJSON(subwayData, {
                 pane: "subway",
@@ -641,12 +646,20 @@
                 },
                 style: f => ({
                     color: f.properties.color || "#888",
-                    weight: 3.5, opacity: .8, lineCap: "round", lineJoin: "round"
+                    ...LINE_BASE, lineCap: "round", lineJoin: "round"
                 }),
                 onEachFeature: (f, layer) => {
                     layer.bindTooltip(f.properties.name || f.properties.ref, { sticky: true });
-                    layer.on("mouseover", () => layer.setStyle({ weight: 6, opacity: 1 }));
-                    layer.on("mouseout", () => layer.setStyle({ weight: 3.5, opacity: .8 }));
+                    layer.on("mouseover", () => layer.setStyle(LINE_HI));
+                    // 클릭으로 고정한 노선은 마우스가 떠나도 강조를 유지한다
+                    layer.on("mouseout", () => { if (pinnedLine !== layer) layer.setStyle(LINE_BASE); });
+                    layer.on("click", e => {
+                        L.DomEvent.stopPropagation(e);
+                        if (pinnedLine && pinnedLine !== layer) pinnedLine.setStyle(LINE_BASE);
+                        pinnedLine = pinnedLine === layer ? null : layer;
+                        layer.setStyle(pinnedLine ? LINE_HI : LINE_BASE);
+                        track("subway_line_pin", { filter_value: f.properties.ref, selected: !!pinnedLine });
+                    });
                 }
             }).addTo(map);
         }
