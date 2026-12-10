@@ -20,9 +20,9 @@
   "approx": false
  },
  "CGV Drive In 용인 크랙사이드": {
-  "lat": 37.235742,
-  "lng": 127.188608,
-  "approx": true
+  "lat": 37.248109,
+  "lng": 127.192738,
+  "approx": false
  },
  "CGV 고양행신": {
   "lat": 37.613515,
@@ -30,9 +30,9 @@
   "approx": false
  },
  "CGV 기흥": {
-  "lat": 37.27485,
-  "lng": 127.12259,
-  "approx": true
+  "lat": 37.280766,
+  "lng": 127.118012,
+  "approx": false
  },
  "CGV 동수원": {
   "lat": 37.263775,
@@ -40,9 +40,9 @@
   "approx": false
  },
  "CGV 동탄그랑파사쥬": {
-  "lat": 37.16072,
-  "lng": 127.09296,
-  "approx": true
+  "lat": 37.167672,
+  "lng": 127.105912,
+  "approx": false
  },
  "CGV 범계": {
   "lat": 37.389178,
@@ -50,14 +50,14 @@
   "approx": false
  },
  "CGV 파주운정": {
-  "lat": 37.730348,
-  "lng": 126.759905,
-  "approx": true
+  "lat": 37.728266,
+  "lng": 126.764813,
+  "approx": false
  },
  "CGV 포천": {
-  "lat": 37.827933,
-  "lng": 127.145874,
-  "approx": true
+  "lat": 37.829484,
+  "lng": 127.149837,
+  "approx": false
  },
  "CGV 화성봉담": {
   "lat": 37.219179,
