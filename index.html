@@ -194,6 +194,15 @@
             width: 180px;
         }
 
+        .hint {
+            margin: 2px 0 0;
+            min-height: 1.35em;
+            font-size: 12px;
+            line-height: 1.35;
+            color: var(--text-dim);
+            word-break: keep-all;
+        }
+
         .reset {
             font-size: .72rem;
             color: var(--accent);
@@ -358,6 +367,7 @@
                 <span class="row-label">특별관</span>
                 <div id="specials" class="row scroll-row" style="gap:6px"></div>
             </div>
+            <p id="hint" class="hint" aria-live="polite"></p>
         </div>
     </header>
     <div id="map"></div>
@@ -523,19 +533,54 @@
             box.scrollTo({ left: 0, behavior: smooth ? "smooth" : "auto" });
         }
 
+        // 특별관 설명은 PC 에선 hover, 모바일에선 탭으로 이 줄에 뜬다.
+        // title 툴팁은 터치 기기에서 아예 안 보여서 쓰지 않는다.
+        // 칩을 누르면 그 칩이 앞으로 밀려나면서 커서/손가락 아래에 다른 칩이 들어온다.
+        // 그때 따라오는 hover 가 방금 누른 칩의 설명을 덮어쓰지 않도록 잠깐 잠근다.
+        let hintLockUntil = 0;
+
+        function setHint(label, force) {
+            if (!force && Date.now() < hintLockUntil) return;
+            const el = document.getElementById("hint");
+            const txt = (label && SPECIAL_DESC[label]) || "";
+            if (el.textContent === txt) return;
+            const before = el.offsetHeight;
+            el.textContent = txt;
+            // 줄 수가 바뀔 때만 지도 크기를 다시 잡는다(괜히 부르면 중심이 밀린다)
+            if (map && el.offsetHeight !== before) {
+                const c = map.getCenter(), z = map.getZoom();
+                requestAnimationFrame(() => {
+                    map.invalidateSize({ pan: false, animate: false });
+                    map.setView(c, z, { animate: false });  // 높이가 바뀌어도 보던 곳 그대로
+                });
+            }
+        }
+
         function chip(label, set, cls, extra) {
             const b = document.createElement("button");
             b.className = "chip " + cls;
             b.textContent = label;
-            if (SPECIAL_DESC[label]) b.title = SPECIAL_DESC[label];
             b.setAttribute("aria-pressed", "false");
             if (extra) b.dataset.brand = label;
+            if (cls === "special") {
+                const show = () => setHint(label);
+                const hide = () => setHint("");
+                b.addEventListener("mouseenter", show);
+                b.addEventListener("focus", show);
+                b.addEventListener("mouseleave", hide);
+                b.addEventListener("blur", hide);
+            }
             b.onclick = () => {
                 const on = b.getAttribute("aria-pressed") === "true";
                 b.setAttribute("aria-pressed", String(!on));
                 on ? set.delete(label) : set.add(label);
                 track(cls === "brand" ? "filter_brand" : "filter_special",
                       { filter_value: label, selected: !on });
+                if (cls === "special") {
+                    hintLockUntil = 0;
+                    setHint(label, true);
+                    hintLockUntil = Date.now() + 600;
+                }
                 if (!on && cls === "special") { promote(b, true); saveOrder(label); }
                 render();
             };
