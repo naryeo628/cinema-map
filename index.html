@@ -394,7 +394,7 @@
 
         const BRAND_SHORT = { "CGV": "C", "메가박스": "M", "롯데시네마": "L" };
 
-        const state = { brands: new Set(), specials: new Set(), q: "" };
+        const state = { brands: new Set(), specials: new Set(), q: "", subway: false };
         let all = [], markers = null, map = null;
 
         const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
@@ -424,6 +424,42 @@
                 + `<a href="${naver}" target="_blank" rel="noopener">네이버지도</a></div>`;
         }
 
+        // ---- 주소 파라미터 동기화: 즐겨찾기·공유 시 같은 화면이 뜨도록 ----
+        const DEFAULT_VIEW = { center: [37.52, 127.0], zoom: 10 };
+        let urlView = null, urlTimer = null;
+
+        function readUrl() {
+            const p = new URLSearchParams(location.search);
+            const list = k => (p.get(k) || "").split(",").map(v => v.trim()).filter(Boolean);
+            list("b").forEach(v => state.brands.add(v));
+            list("s").forEach(v => state.specials.add(v));
+            state.q = (p.get("q") || "").trim().toLowerCase();
+            state.subway = p.get("subway") === "1";
+
+            const c = (p.get("c") || "").split(",").map(Number);
+            const z = Number(p.get("z"));
+            if (c.length === 2 && c.every(Number.isFinite) &&
+                Math.abs(c[0]) <= 90 && Math.abs(c[1]) <= 180 &&
+                Number.isFinite(z) && z >= 1 && z <= 19) {
+                urlView = { center: [c[0], c[1]], zoom: z };
+            }
+        }
+
+        function syncUrl() {
+            clearTimeout(urlTimer);
+            urlTimer = setTimeout(() => {
+                const p = new URLSearchParams();
+                if (state.brands.size) p.set("b", [...state.brands].join(","));
+                if (state.specials.size) p.set("s", [...state.specials].join(","));
+                if (state.q) p.set("q", state.q);
+                if (state.subway) p.set("subway", "1");
+                const c = map.getCenter();
+                p.set("c", `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`);
+                p.set("z", String(map.getZoom()));
+                history.replaceState(null, "", location.pathname + "?" + p.toString());
+            }, 200);
+        }
+
         function matches(t) {
             if (state.brands.size && !state.brands.has(t.brand)) return false;
             if (state.specials.size && !t.specials.some(s => state.specials.has(s))) return false;
@@ -436,6 +472,7 @@
             const shown = all.filter(matches);
             shown.forEach(t => markers.addLayer(L.marker([t.lat, t.lng], { icon: icon(t) }).bindPopup(popup(t))));
             document.getElementById("count").textContent = `${shown.length}곳 표시 (전체 ${all.length}곳)`;
+            syncUrl();
         }
 
         function chip(label, set, cls, extra) {
@@ -457,6 +494,8 @@
         let subwayLayer = null, subwayBusy = false;
 
         async function toggleSubway(on, btn) {
+            state.subway = on;
+            syncUrl();
             if (!on) {
                 if (subwayLayer) map.removeLayer(subwayLayer);
                 return;
@@ -487,6 +526,8 @@
                 console.error(err);
                 btn.textContent = "🚇 불러오기 실패";
                 btn.setAttribute("aria-pressed", "false");
+                state.subway = false;
+                syncUrl();
                 setTimeout(() => { btn.textContent = label; }, 2500);
             } finally {
                 subwayBusy = false;
@@ -494,7 +535,10 @@
         }
 
         async function init() {
-            map = L.map("map", { zoomControl: true }).setView([37.52, 127.0], 10);
+            readUrl();
+            const v = urlView || DEFAULT_VIEW;
+            map = L.map("map", { zoomControl: true }).setView(v.center, v.zoom);
+            map.on("moveend zoomend", syncUrl);
             L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
                 maxZoom: 19,
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -533,6 +577,19 @@
             all.forEach(t => t.specials.forEach(s => counts[s] = (counts[s] || 0) + 1));
             Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, "ko"))
                 .forEach(s => spBox.appendChild(chip(s, state.specials, "special")));
+
+            document.querySelectorAll("#brands .chip").forEach(c => {
+                if (state.brands.has(c.textContent)) c.setAttribute("aria-pressed", "true");
+            });
+            document.querySelectorAll("#specials .chip").forEach(c => {
+                if (state.specials.has(c.textContent)) c.setAttribute("aria-pressed", "true");
+            });
+            if (state.q) document.getElementById("q").value = state.q;
+            if (state.subway) {
+                const sb = document.getElementById("subway");
+                sb.setAttribute("aria-pressed", "true");
+                toggleSubway(true, sb);
+            }
 
             document.getElementById("q").addEventListener("input", e => {
                 state.q = e.target.value.trim().toLowerCase();
