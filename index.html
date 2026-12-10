@@ -17,6 +17,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="영화관 지도">
 
+    <script>
+        // Google Analytics 4 측정 ID. 비워두면 스크립트를 아예 불러오지 않는다.
+        const GA_ID = "";
+        if (GA_ID) {
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = function () { window.dataLayer.push(arguments); };
+            gtag("js", new Date());
+            // 필터·지도 위치가 전부 쿼리스트링에 들어가므로 쿼리는 떼고 집계한다
+            gtag("config", GA_ID, { page_location: location.origin + location.pathname });
+            const g = document.createElement("script");
+            g.async = true;
+            g.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA_ID);
+            document.head.appendChild(g);
+        }
+    </script>
+
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw=="
         crossorigin="anonymous" referrerpolicy="no-referrer">

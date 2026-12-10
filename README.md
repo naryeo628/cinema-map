@@ -39,7 +39,7 @@
 빌드 단계 없음. 정적 파일 몇 개가 전부다.
 
 ```
-index.html           # 지도 + 필터 UI
+index.html           # 지도 + 필터 UI (GA4는 상단 GA_ID 상수에 측정 ID를 넣으면 켜진다)
 manifest.webmanifest # PWA 설정
 icon-*.png           # 앱 아이콘 (tools/make_icons.py 로 생성)
 data/theaters.json   # 지점 데이터 (180건)
