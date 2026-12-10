@@ -323,6 +323,12 @@
             user-select: none;
         }
 
+        /* 그래도 선택이 들어가는 브라우저가 있어서, 컨트롤 위 선택은 보이지 않게 한다 */
+        .leaflet-control::selection,
+        .leaflet-control ::selection {
+            background: transparent;
+        }
+
         /* 팝업 안 주소는 복사할 수 있어야 한다 */
         .leaflet-popup-content {
             -webkit-user-select: text;
@@ -728,9 +734,17 @@
             // 노선 말고 다른 곳을 누르면 고정을 푼다
             map.on("click", unpinLine);
 
-            // 사파리는 CSS 만으로는 선택을 막지 못해서 선택 시작 자체를 막는다
+            // CSS 만으로는 선택을 막지 못하는 브라우저가 있어서 선택 시작 자체를 막고,
+            // 그래도 생긴 선택은 지운다(범례·출처 같은 컨트롤 글자에 한해서).
             map.getContainer().addEventListener("selectstart", e => {
                 if (!e.target.closest(".leaflet-popup")) e.preventDefault();
+            });
+            document.addEventListener("selectionchange", () => {
+                const sel = document.getSelection();
+                if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+                const node = sel.getRangeAt(0).commonAncestorContainer;
+                const el = node.nodeType === 1 ? node : node.parentElement;
+                if (el && el.closest(".leaflet-control")) sel.removeAllRanges();
             });
             L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
                 maxZoom: 19,
