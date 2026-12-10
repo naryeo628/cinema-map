@@ -641,6 +641,7 @@
         const LINE_BASE = { weight: 3.5, opacity: .8 };
         const LINE_HI = { weight: 6, opacity: 1 };
         let pinnedLine = null;          // 클릭으로 고정해 둔 노선
+        let hoveredLine = null;         // 지금 마우스가 올라가 있는 노선
 
         function unpinLine() {
             if (!pinnedLine) return;
@@ -650,7 +651,7 @@
 
         function renderSubway() {
             if (subwayLayer) { map.removeLayer(subwayLayer); subwayLayer = null; }
-            pinnedLine = null;          // 레이어를 다시 그리면 고정도 풀린다
+            pinnedLine = hoveredLine = null;   // 레이어를 다시 그리면 고정도 풀린다
             if (!subwayData || !state.subway) return;
             subwayLayer = L.geoJSON(subwayData, {
                 pane: "subway",
@@ -663,10 +664,20 @@
                     ...LINE_BASE, lineCap: "round", lineJoin: "round"
                 }),
                 onEachFeature: (f, layer) => {
-                    layer.bindTooltip(f.properties.name || f.properties.ref, { sticky: true });
-                    layer.on("mouseover", () => layer.setStyle(LINE_HI));
+                    // 노선이 겹친 곳을 빠르게 지나가면 mouseout 이 빠지는 일이 있다.
+                    // 직전에 올라가 있던 노선을 여기서 직접 되돌린다.
+                    layer.on("mouseover", () => {
+                        if (hoveredLine && hoveredLine !== layer && hoveredLine !== pinnedLine) {
+                            hoveredLine.setStyle(LINE_BASE);
+                        }
+                        hoveredLine = layer;
+                        layer.setStyle(LINE_HI);
+                    });
                     // 클릭으로 고정한 노선은 마우스가 떠나도 강조를 유지한다
-                    layer.on("mouseout", () => { if (pinnedLine !== layer) layer.setStyle(LINE_BASE); });
+                    layer.on("mouseout", () => {
+                        if (hoveredLine === layer) hoveredLine = null;
+                        if (pinnedLine !== layer) layer.setStyle(LINE_BASE);
+                    });
                     layer.on("click", e => {
                         L.DomEvent.stopPropagation(e);
                         const was = pinnedLine === layer;
@@ -675,7 +686,10 @@
                         track("subway_line_pin", { filter_value: f.properties.ref, selected: !!pinnedLine });
                     });
                 }
-            }).addTo(map);
+            })
+                // 툴팁을 노선마다 달면 겹친 구간에서 여러 개가 남는다. 그룹에 하나만 단다.
+                .bindTooltip(l => l.feature.properties.name || l.feature.properties.ref, { sticky: true })
+                .addTo(map);
         }
 
         async function toggleSubway(on, btn, silent) {
