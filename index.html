@@ -496,6 +496,15 @@
             syncUrl();
         }
 
+        // 선택한 칩을 줄 맨 앞으로 보낸다. 해제해도 되돌리지 않아서
+        // 자주 쓰는 필터가 앞쪽에 쌓인다.
+        function promote(btn, smooth) {
+            const box = btn.parentElement;
+            if (!box || box.firstChild === btn) return;
+            box.insertBefore(btn, box.firstChild);
+            box.scrollTo({ left: 0, behavior: smooth ? "smooth" : "auto" });
+        }
+
         function chip(label, set, cls, extra) {
             const b = document.createElement("button");
             b.className = "chip " + cls;
@@ -509,6 +518,7 @@
                 on ? set.delete(label) : set.add(label);
                 track(cls === "brand" ? "filter_brand" : "filter_special",
                       { filter_value: label, selected: !on });
+                if (!on && cls === "special") promote(b, true);
                 render();
             };
             return b;
@@ -605,8 +615,12 @@
             document.querySelectorAll("#brands .chip").forEach(c => {
                 if (state.brands.has(c.textContent)) c.setAttribute("aria-pressed", "true");
             });
-            document.querySelectorAll("#specials .chip").forEach(c => {
-                if (state.specials.has(c.textContent)) c.setAttribute("aria-pressed", "true");
+            const spChips = new Map([...spBox.children].map(c => [c.textContent, c]));
+            [...state.specials].reverse().forEach(name => {
+                const c = spChips.get(name);
+                if (!c) return;
+                c.setAttribute("aria-pressed", "true");
+                promote(c, false);
             });
             if (state.q) document.getElementById("q").value = state.q;
             if (state.subway) {
