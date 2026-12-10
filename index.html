@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>서울·경기 영화관 지도</title>
+    <title>전국 영화관 지도</title>
     <meta name="description" content="서울·경기 CGV·메가박스·롯데시네마 위치와 특별관(IMAX·4DX·SCREENX·Dolby 등)을 한 장의 지도에서">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 
@@ -358,12 +358,16 @@
 <body>
     <header>
         <div class="top">
-            <h1>🎬 서울·경기 영화관 지도</h1>
+            <h1>🎬 전국 영화관 지도</h1>
             <span class="count" id="count">불러오는 중…</span>
-            <button class="chip" id="subway" aria-pressed="false" title="수도권 전철 노선 표시">🚇 지하철</button>
+            <button class="chip" id="subway" aria-pressed="false" title="전철 노선 표시">🚇 지하철</button>
             <button class="reset" id="reset">필터 초기화</button>
         </div>
         <div class="rows">
+            <div class="row">
+                <span class="row-label">지역</span>
+                <div id="regions" class="row scroll-row" style="gap:6px"></div>
+            </div>
             <div class="row">
                 <span class="row-label">브랜드</span>
                 <div id="brands" class="row" style="gap:6px"></div>
@@ -426,7 +430,12 @@
 
         const BRAND_SHORT = { "CGV": "C", "메가박스": "M", "롯데시네마": "L" };
 
-        const state = { brands: new Set(), specials: new Set(), q: "", subway: false };
+        const state = { regions: new Set(), brands: new Set(), specials: new Set(), q: "", subway: false };
+
+        // 지역 칩은 지리 순서 고정. 특별관처럼 앞으로 당기면 매번 자리가 바뀌어 찾기 어렵다.
+        const REGION_ORDER = ["서울", "경기", "인천", "강원", "충북", "충남", "대전", "세종",
+                              "전북", "전남", "광주", "경북", "경남", "대구", "울산", "부산", "제주"];
+        const DEFAULT_REGIONS = ["서울"];
         let all = [], markers = null, map = null;
 
         const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
@@ -468,6 +477,7 @@
         function readUrl() {
             const p = new URLSearchParams(location.search);
             const list = k => (p.get(k) || "").split(",").map(v => v.trim()).filter(Boolean);
+            (p.has("r") ? list("r") : DEFAULT_REGIONS).forEach(v => state.regions.add(v));
             list("b").forEach(v => state.brands.add(v));
             list("s").forEach(v => state.specials.add(v));
             state.q = (p.get("q") || "").trim().toLowerCase();
@@ -486,6 +496,7 @@
             clearTimeout(urlTimer);
             urlTimer = setTimeout(() => {
                 const p = new URLSearchParams();
+                p.set("r", [...state.regions].join(","));
                 if (state.brands.size) p.set("b", [...state.brands].join(","));
                 if (state.specials.size) p.set("s", [...state.specials].join(","));
                 if (state.q) p.set("q", state.q);
@@ -498,6 +509,8 @@
         }
 
         function matches(t) {
+            // 지역만 예외: 선택이 없으면 전체가 아니라 0곳
+            if (!state.regions.has(t.region)) return false;
             if (state.brands.size && !state.brands.has(t.brand)) return false;
             if (state.specials.size && !t.specials.some(s => state.specials.has(s))) return false;
             if (state.q && !t.name.toLowerCase().includes(state.q)) return false;
@@ -510,6 +523,14 @@
             shown.forEach(t => markers.addLayer(L.marker([t.lat, t.lng], { icon: icon(t) }).bindPopup(popup(t))));
             document.getElementById("count").textContent = `${shown.length}곳 표시 (전체 ${all.length}곳)`;
             syncUrl();
+            return shown;
+        }
+
+        // 지역을 바꾸면 그 지역이 화면에 들어오도록 맞춘다
+        function fitTo(shown) {
+            if (!shown.length) return;
+            map.fitBounds(L.latLngBounds(shown.map(t => [t.lat, t.lng])),
+                          { padding: [40, 40], maxZoom: 13, animate: false });
         }
 
         // 사용자가 앞으로 끌어올린 특별관 순서. 이 브라우저에만 남고 공유 링크엔 안 섞인다.
@@ -589,8 +610,7 @@
                 const on = b.getAttribute("aria-pressed") === "true";
                 b.setAttribute("aria-pressed", String(!on));
                 on ? set.delete(label) : set.add(label);
-                track(cls === "brand" ? "filter_brand" : "filter_special",
-                      { filter_value: label, selected: !on });
+                track("filter_" + cls, { filter_value: label, selected: !on });
                 if (cls === "special") {
                     hintLockUntil = 0;
                     setHint(label, true);
@@ -600,22 +620,43 @@
                     if (on) demote(b);
                     else { promote(b, true); saveOrder(label); }
                 }
-                render();
+                const shown = render();
+                if (cls === "region") { renderSubway(); fitTo(shown); }
             };
             return b;
         }
 
-        let subwayLayer = null, subwayBusy = false;
+        let subwayLayer = null, subwayData = null, subwayBusy = false;
+
+        // 선택한 지역에 걸친 노선만 그린다. 1호선처럼 여러 지역에 걸친 노선은
+        // 그중 한 곳만 켜져 있어도 전 구간을 보여준다.
+        function renderSubway() {
+            if (subwayLayer) { map.removeLayer(subwayLayer); subwayLayer = null; }
+            if (!subwayData || !state.subway) return;
+            subwayLayer = L.geoJSON(subwayData, {
+                pane: "subway",
+                filter: f => {
+                    const rs = f.properties.regions;
+                    return !rs || rs.some(r => state.regions.has(r));
+                },
+                style: f => ({
+                    color: f.properties.color || "#888",
+                    weight: 3.5, opacity: .8, lineCap: "round", lineJoin: "round"
+                }),
+                onEachFeature: (f, layer) => {
+                    layer.bindTooltip(f.properties.name || f.properties.ref, { sticky: true });
+                    layer.on("mouseover", () => layer.setStyle({ weight: 6, opacity: 1 }));
+                    layer.on("mouseout", () => layer.setStyle({ weight: 3.5, opacity: .8 }));
+                }
+            }).addTo(map);
+        }
 
         async function toggleSubway(on, btn, silent) {
             state.subway = on;
             syncUrl();
             if (!silent) track("subway_toggle", { selected: on });
-            if (!on) {
-                if (subwayLayer) map.removeLayer(subwayLayer);
-                return;
-            }
-            if (subwayLayer) { map.addLayer(subwayLayer); return; }
+            if (!on) { renderSubway(); return; }
+            if (subwayData) { renderSubway(); return; }
             if (subwayBusy) return;
             subwayBusy = true;
             const label = btn.textContent;
@@ -623,19 +664,8 @@
             try {
                 const res = await fetch("data/subway.geojson");
                 if (!res.ok) throw new Error(res.status);
-                const gj = await res.json();
-                subwayLayer = L.geoJSON(gj, {
-                    pane: "subway",
-                    style: f => ({
-                        color: f.properties.color || "#888",
-                        weight: 3.5, opacity: .8, lineCap: "round", lineJoin: "round"
-                    }),
-                    onEachFeature: (f, layer) => {
-                        layer.bindTooltip(f.properties.name || f.properties.ref, { sticky: true });
-                        layer.on("mouseover", () => layer.setStyle({ weight: 6, opacity: 1 }));
-                        layer.on("mouseout", () => layer.setStyle({ weight: 3.5, opacity: .8 }));
-                    }
-                }).addTo(map);
+                subwayData = await res.json();
+                renderSubway();
                 btn.textContent = label;
             } catch (err) {
                 console.error(err);
@@ -684,6 +714,11 @@
             const res = await fetch("data/theaters.json");
             all = await res.json();
 
+            const regionBox = document.getElementById("regions");
+            const present = new Set(all.map(t => t.region));
+            REGION_ORDER.filter(r => present.has(r))
+                .forEach(r => regionBox.appendChild(chip(r, state.regions, "region")));
+
             const brandBox = document.getElementById("brands");
             Object.keys(BRAND_COLOR).forEach(b => brandBox.appendChild(chip(b, state.brands, "brand", true)));
 
@@ -693,6 +728,9 @@
             Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, "ko"))
                 .forEach(s => spBox.appendChild(chip(s, state.specials, "special")));
 
+            document.querySelectorAll("#regions .chip").forEach(c => {
+                if (state.regions.has(c.textContent)) c.setAttribute("aria-pressed", "true");
+            });
             document.querySelectorAll("#brands .chip").forEach(c => {
                 if (state.brands.has(c.textContent)) c.setAttribute("aria-pressed", "true");
             });
@@ -726,13 +764,21 @@
             document.getElementById("reset").onclick = () => {
                 track("reset_filters");
                 state.brands.clear(); state.specials.clear(); state.q = "";
+                state.regions.clear();
+                DEFAULT_REGIONS.forEach(r => state.regions.add(r));   // 지역은 기본값으로 되돌린다
                 document.getElementById("q").value = "";
                 document.querySelectorAll("#brands .chip, #specials .chip")
                     .forEach(c => c.setAttribute("aria-pressed", "false"));
-                render();
+                document.querySelectorAll("#regions .chip").forEach(c =>
+                    c.setAttribute("aria-pressed", String(state.regions.has(c.textContent))));
+                renderSubway();
+                fitTo(render());
             };
 
-            render();
+            const first = render();
+            // 주소에 지도 위치가 없으면 선택한 지역이 화면에 들어오게 맞춘다
+            // (?r=부산 링크로 들어왔을 때 서울 빈 화면이 뜨지 않도록)
+            if (!urlView) fitTo(first);
         }
 
         init().catch(e => {
