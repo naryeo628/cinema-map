@@ -496,6 +496,24 @@
             syncUrl();
         }
 
+        // 사용자가 앞으로 끌어올린 특별관 순서. 이 브라우저에만 남고 공유 링크엔 안 섞인다.
+        const ORDER_KEY = "cinema-map.specialOrder";
+
+        function loadOrder() {
+            try {
+                const v = JSON.parse(localStorage.getItem(ORDER_KEY) || "[]");
+                return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 40) : [];
+            } catch (e) { return []; }
+        }
+
+        function saveOrder(label) {
+            try {
+                const list = loadOrder().filter(x => x !== label);
+                list.unshift(label);
+                localStorage.setItem(ORDER_KEY, JSON.stringify(list.slice(0, 40)));
+            } catch (e) { /* 사파리 시크릿 모드 등 — 순서 기억만 포기한다 */ }
+        }
+
         // 선택한 칩을 줄 맨 앞으로 보낸다. 해제해도 되돌리지 않아서
         // 자주 쓰는 필터가 앞쪽에 쌓인다.
         function promote(btn, smooth) {
@@ -518,7 +536,7 @@
                 on ? set.delete(label) : set.add(label);
                 track(cls === "brand" ? "filter_brand" : "filter_special",
                       { filter_value: label, selected: !on });
-                if (!on && cls === "special") promote(b, true);
+                if (!on && cls === "special") { promote(b, true); saveOrder(label); }
                 render();
             };
             return b;
@@ -616,6 +634,10 @@
                 if (state.brands.has(c.textContent)) c.setAttribute("aria-pressed", "true");
             });
             const spChips = new Map([...spBox.children].map(c => [c.textContent, c]));
+            loadOrder().reverse().forEach(name => {
+                const c = spChips.get(name);
+                if (c) promote(c, false);
+            });
             [...state.specials].reverse().forEach(name => {
                 const c = spChips.get(name);
                 if (!c) return;
