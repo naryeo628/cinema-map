@@ -342,6 +342,42 @@
         crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>
         const BRAND_COLOR = { "CGV": "#e2231a", "메가박스": "#6b2e8f", "롯데시네마": "#0f4c9b" };
+
+        const SPECIAL_DESC = {
+            // CGV
+            "IMAX": "대형 스크린 + 전용 영사·음향 규격. 화면비가 커 상하까지 꽉 찬다",
+            "4DX": "움직이는 좌석 + 바람·물·향기·안개 등 환경효과",
+            "SCREENX": "정면과 좌우 벽면까지 3면에 영상을 띄우는 파노라마 상영관",
+            "Dolby Atmos": "천장 스피커까지 쓰는 객체 기반 입체음향",
+            "아트하우스": "독립·예술영화 중심 상영관",
+            "GOLD CLASS": "전용 라운지 + 침대형 좌석의 프리미엄관",
+            "CINE de CHEF": "식사·다이닝 서비스가 함께 제공되는 프리미엄관",
+            "CINE & FORET": "숲 콘셉트로 꾸민 휴식형 상영관 (씨네앤포레)",
+            "TEMPUR CINEMA": "템퍼 침구를 적용한 침대형 좌석 상영관",
+            "SUITE CINEMA": "호텔 스위트 콘셉트의 프라이빗 상영관",
+            "PRIVATE CINEMA": "소수 인원 전용·대관형 상영관",
+            "프리미엄관": "좌석과 서비스를 올린 CGV 프리미엄 상영관",
+            "자동차극장": "차 안에서 보는 야외 상영관",
+            // 메가박스
+            "Dolby Cinema": "돌비 전용 설계관. 돌비비전 영상 + 애트모스 음향",
+            "Dolby Vision+Atmos": "돌비비전 HDR 영상과 애트모스 음향을 함께 적용",
+            "MEGA LED": "프로젝터 대신 LED 스크린을 쓰는 상영관",
+            "MX4D": "움직이는 좌석 + 바람·물 등 환경효과 (메가박스 4D)",
+            "LE RECLINER": "전 좌석 리클라이너 상영관",
+            "THE BOUTIQUE": "좌석 수를 줄이고 인테리어를 올린 프리미엄 소형관",
+            "COMFORT 120°": "등받이가 120도까지 젖혀지는 좌석 상영관",
+            // 롯데시네마
+            "수퍼플렉스": "초대형 스크린 상영관 (SUPER PLEX)",
+            "수퍼LED": "LED 스크린을 적용한 초대형 상영관",
+            "수퍼MX4D": "초대형 스크린에 MX4D 모션·환경효과를 더한 상영관",
+            "광음시네마": "밝은 레이저 영사와 음향을 강화한 롯데시네마 특화관",
+            "광음LED": "LED 스크린을 적용한 광음시네마",
+            "샤롯데": "전용 라운지와 침대형 좌석을 갖춘 최상급 프리미엄관",
+            "리클라이너": "등받이·발받침이 젖혀지는 리클라이너 좌석 상영관",
+            "씨네커플": "2인 전용 커플석 상영관",
+            "씨네패밀리": "아이 동반 가족을 위한 상영관",
+        };
+
         const BRAND_SHORT = { "CGV": "C", "메가박스": "M", "롯데시네마": "L" };
 
         const state = { brands: new Set(), specials: new Set(), q: "" };
@@ -392,6 +428,7 @@
             const b = document.createElement("button");
             b.className = "chip " + cls;
             b.textContent = label;
+            if (SPECIAL_DESC[label]) b.title = SPECIAL_DESC[label];
             b.setAttribute("aria-pressed", "false");
             if (extra) b.dataset.brand = label;
             b.onclick = () => {
