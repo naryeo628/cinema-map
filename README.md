@@ -23,6 +23,13 @@
 - **홈 화면에 추가하면 웹앱**으로 실행 (PWA: standalone, 전용 아이콘)
 - 모바일 대응, 다크모드 자동(타일은 CSS 필터로 반전)
 
+### GA 이벤트
+
+`filter_brand` / `filter_special` (`filter_value`, `selected`), `subway_toggle` (`selected`),
+`search` (`search_term`), `reset_filters`.
+주소 파라미터로 복원되는 건 사용자가 누른 게 아니라 집계하지 않는다.
+`filter_value`·`selected` 는 GA4 `관리 → 맞춤 정의`에서 맞춤 측정기준으로 등록해야 보고서에 뜬다.
+
 ### 주소 파라미터
 
 | 키 | 뜻 | 예 |
@@ -39,7 +46,7 @@
 빌드 단계 없음. 정적 파일 몇 개가 전부다.
 
 ```
-index.html           # 지도 + 필터 UI (GA4는 상단 GA_ID 상수에 측정 ID를 넣으면 켜진다)
+index.html           # 지도 + 필터 UI (GA4는 상단 GA_ID 상수로 켜고 끈다)
 manifest.webmanifest # PWA 설정
 icon-*.png           # 앱 아이콘 (tools/make_icons.py 로 생성)
 data/theaters.json   # 지점 데이터 (180건)
