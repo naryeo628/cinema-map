@@ -634,6 +634,12 @@
         const LINE_HI = { weight: 6, opacity: 1 };
         let pinnedLine = null;          // 클릭으로 고정해 둔 노선
 
+        function unpinLine() {
+            if (!pinnedLine) return;
+            pinnedLine.setStyle(LINE_BASE);
+            pinnedLine = null;
+        }
+
         function renderSubway() {
             if (subwayLayer) { map.removeLayer(subwayLayer); subwayLayer = null; }
             pinnedLine = null;          // 레이어를 다시 그리면 고정도 풀린다
@@ -655,9 +661,9 @@
                     layer.on("mouseout", () => { if (pinnedLine !== layer) layer.setStyle(LINE_BASE); });
                     layer.on("click", e => {
                         L.DomEvent.stopPropagation(e);
-                        if (pinnedLine && pinnedLine !== layer) pinnedLine.setStyle(LINE_BASE);
-                        pinnedLine = pinnedLine === layer ? null : layer;
-                        layer.setStyle(pinnedLine ? LINE_HI : LINE_BASE);
+                        const was = pinnedLine === layer;
+                        unpinLine();
+                        if (!was) { pinnedLine = layer; layer.setStyle(LINE_HI); }
                         track("subway_line_pin", { filter_value: f.properties.ref, selected: !!pinnedLine });
                     });
                 }
@@ -697,6 +703,8 @@
             const v = urlView || DEFAULT_VIEW;
             map = L.map("map", { zoomControl: true }).setView(v.center, v.zoom);
             map.on("moveend zoomend", syncUrl);
+            // 노선 말고 다른 곳을 누르면 고정을 푼다
+            map.on("click", unpinLine);
             L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
                 maxZoom: 19,
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -707,6 +715,7 @@
 
             markers = L.markerClusterGroup({ maxClusterRadius: 45, showCoverageOnHover: false });
             map.addLayer(markers);
+            markers.on("click", unpinLine);     // 마커 클릭은 지도 클릭으로 안 번진다
 
             document.getElementById("subway").onclick = e => {
                 const on = e.currentTarget.getAttribute("aria-pressed") === "true";
