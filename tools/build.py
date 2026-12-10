@@ -164,10 +164,13 @@ for it in items:
     print("LOTTE", it["CinemaNameKR"], region, flush=True)
 
 for r in out:
-    if "lat" not in r and r["name"] in MANUAL:
+    # 수동 좌표는 자동으로 얻은 좌표보다 우선한다. 읍·면·동 단위 근사값을
+    # 건물 좌표로 덮어쓰기 위해서다.
+    if r["name"] in MANUAL and ("lat" not in r or r.get("approx")):
         m = MANUAL[r["name"]]
         r["lat"], r["lng"] = m["lat"], m["lng"]
         if m.get("approx"): r["approx"] = True
+        else: r.pop("approx", None)
 missing = [r["name"] for r in out if "lat" not in r]
 out = [r for r in out if "lat" in r]
 out.sort(key=lambda r: (r["brand"], r["name"]))

@@ -63,5 +63,60 @@
   "lat": 37.219179,
   "lng": 126.955265,
   "approx": false
+ },
+ "CGV 인천가정": {
+  "lat": 37.521391,
+  "lng": 126.674712,
+  "approx": false
+ },
+ "CGV 기린": {
+  "lat": 37.965297,
+  "lng": 128.319363,
+  "approx": false
+ },
+ "CGV 원통": {
+  "lat": 38.120172,
+  "lng": 128.206637,
+  "approx": false
+ },
+ "CGV 대전가수원": {
+  "lat": 36.305297,
+  "lng": 127.350537,
+  "approx": false
+ },
+ "CGV 충북혁신": {
+  "lat": 36.908047,
+  "lng": 127.540563,
+  "approx": false
+ },
+ "CGV 홍성": {
+  "lat": 36.601141,
+  "lng": 126.676537,
+  "approx": false
+ },
+ "CGV 부산명지": {
+  "lat": 35.094391,
+  "lng": 128.903562,
+  "approx": false
+ },
+ "CGV 울산동구": {
+  "lat": 35.489922,
+  "lng": 129.431013,
+  "approx": false
+ },
+ "CGV 양산삼호": {
+  "lat": 35.413922,
+  "lng": 129.167812,
+  "approx": false
+ },
+ "CGV 광양 엘에프스퀘어": {
+  "lat": 34.961766,
+  "lng": 127.565438,
+  "approx": false
+ },
+ "CGV 광주충장로": {
+  "lat": 35.148766,
+  "lng": 126.913063,
+  "approx": false
  }
 }
