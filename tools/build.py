@@ -21,8 +21,26 @@ def nom(params, kind="search"):
     time.sleep(1.1)
     return res
 
-BOX = (36.7, 38.5, 126.2, 128.0)
+BOX = (33.0, 38.7, 125.0, 131.0)
 def ok(lat, lon): return BOX[0] <= lat <= BOX[1] and BOX[2] <= lon <= BOX[3]
+
+# 주소·행정구역명 앞머리를 17개 시·도 라벨로
+SIDO = [
+    ("서울", "서울"), ("부산", "부산"), ("대구", "대구"), ("인천", "인천"),
+    ("광주", "광주"), ("대전", "대전"), ("울산", "울산"), ("세종", "세종"),
+    ("경기", "경기"), ("강원", "강원"), ("충청북도", "충북"), ("충북", "충북"),
+    ("충청남도", "충남"), ("충남", "충남"), ("전라북도", "전북"), ("전북", "전북"),
+    ("전라남도", "전남"), ("전남", "전남"), ("경상북도", "경북"), ("경북", "경북"),
+    ("경상남도", "경남"), ("경남", "경남"), ("제주", "제주"),
+]
+
+def sido(text):
+    t = (text or "").strip()
+    # '전남광주통합특별시' 처럼 두 지역명이 붙은 경우 뒤쪽(실제 소속)을 쓴다
+    if t.startswith("전남광주"): return "광주"
+    for pre, label in SIDO:
+        if t.startswith(pre): return label
+    return ""
 
 def geocode(addr):
     """Try progressively looser forms of a Korean address."""
@@ -62,20 +80,28 @@ cgv_sp_keys = [k for k in cgv_sp if k not in ("서울", "경기")]
 MANUAL = json.load(open(os.path.join(D, "manual_coords.json"), encoding="utf-8"))
 out, missing = [], []
 
-for line in open(os.path.join(D, "cgv_find.txt"), encoding="utf-8"):
+CGV_COORD_F = os.path.join(D, "cgv_coords.json")
+cgv_coord = json.load(open(CGV_COORD_F, encoding="utf-8")) if os.path.exists(CGV_COORD_F) else {}
+
+for line in open(os.path.join(D, "cgv_raw_all.txt"), encoding="utf-8"):
     line = line.rstrip("\n")
     if not line.strip(): continue
-    region, branch, sp, addr = line.split("|")
+    _grp, branch, sp, addr, status = line.split("|")
+    if status != "운영중": continue          # 폐점·휴관 지점 제외
     specials = {CGV_LABEL.get(s.strip(), s.strip()) for s in sp.split(",") if s.strip()}
     for k in cgv_sp_keys:
         if branch in cgv_sp[k]: specials.add(CGV_LABEL.get(k, k))
-    g = geocode(addr)
-    rec = {"brand": "CGV", "name": f"CGV {branch}", "region": region,
+    rec = {"brand": "CGV", "name": f"CGV {branch}", "region": sido(addr),
            "addr": addr, "specials": sorted(specials)}
-    if g: rec["lat"], rec["lng"] = g[0], g[1]
+    c = cgv_coord.get(branch)
+    if not c:                                  # 미리 받아둔 좌표가 없으면 그 자리에서 지오코딩
+        g = geocode(addr)
+        if g: c = {"lat": g[0], "lng": g[1]}
+    if c:
+        rec["lat"], rec["lng"] = c["lat"], c["lng"]
+        if c.get("approx"): rec["approx"] = True
     else: missing.append(rec["name"])
     out.append(rec)
-    print("CGV", branch, "ok" if g else "MISS", flush=True)
 
 # ---------------- MEGABOX ----------------
 MEGA_LABEL = {"DOLBY CINEMA": "Dolby Cinema", "DOLBY VISION+ATMOS": "Dolby Vision+Atmos",
@@ -86,7 +112,12 @@ mega_sp_keys = [k for k in mega_sp if k not in ("서울", "경기")]
 
 for r in json.load(open(os.path.join(D, "mega_detail.json"), encoding="utf-8")):
     specials = sorted({MEGA_LABEL.get(k, k) for k in mega_sp_keys if r["name"] in mega_sp[k]})
-    rec = {"brand": "메가박스", "name": f"메가박스 {r['name']}", "region": r["region"],
+    reg = sido(r["addr"])
+    if not reg and "lat" in r:               # 주소를 못 받은 지점은 좌표로 시·도를 되짚는다
+        rv = nom({"lat": r["lat"], "lon": r["lng"], "addressdetails": 1}, kind="reverse")
+        a2 = rv.get("address", {}) if isinstance(rv, dict) else {}
+        reg = sido(a2.get("province") or a2.get("state") or a2.get("city") or "")
+    rec = {"brand": "메가박스", "name": f"메가박스 {r['name']}", "region": reg,
            "addr": r["addr"], "specials": specials}
     if "lat" in r: rec["lat"], rec["lng"] = round(r["lat"], 6), round(r["lng"], 6)
     else: missing.append(rec["name"])
@@ -112,20 +143,19 @@ for it in items:
         if nm: by_cid.setdefault(it["CinemaID"], set()).add(nm)
 
 for it in items:
-    if it["DivisionCode"] != 1 or it["DetailDivisionCode"] not in ("0001", "0002"): continue
+    if it["DivisionCode"] != 1: continue      # DetailDivisionCode 는 지역코드라 전국이면 거르지 않는다
     try: lat, lon = float(it["Latitude"]), float(it["Longitude"])
     except: continue
     rev = nom({"lat": lat, "lon": lon, "addressdetails": 1}, kind="reverse")
     ad = rev.get("address", {}) if isinstance(rev, dict) else {}
     prov = ad.get("province") or ad.get("state") or ad.get("city") or ""
-    if "서울" in prov: region = "서울"
-    elif "경기" in prov: region = "경기"
-    else:
+    region = sido(prov)
+    if not region:
         print("LOTTE skip", it["CinemaNameKR"], prov, flush=True); continue
-    sido = ad.get("province") or ad.get("state") or ad.get("city") or ""
+    sido_nm = ad.get("province") or ad.get("state") or ad.get("city") or ""
     sigungu = ad.get("city") if ad.get("province") or ad.get("state") else ad.get("borough") or ""
     gu = ad.get("borough") or ad.get("city_district") or ad.get("county") or ""
-    head = " ".join(x for x in dict.fromkeys([sido, sigungu, gu]) if x)
+    head = " ".join(x for x in dict.fromkeys([sido_nm, sigungu, gu]) if x)
     addr = (head + " " + it.get("CinemaAddrSummary", "")).strip()
     out.append({"brand": "롯데시네마", "name": f"롯데시네마 {it['CinemaNameKR']}",
                 "region": region, "addr": addr or it.get("CinemaAddrSummary", ""),

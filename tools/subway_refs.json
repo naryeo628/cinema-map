@@ -148,5 +148,20 @@
   "colour": null,
   "name": "Sinuiju - Kaesong",
   "route": "train"
+ },
+ "BGL": {
+  "colour": "#8652A1",
+  "name": "부산김해경전철",
+  "route": "light_rail"
+ },
+ "동해": {
+  "colour": "#0054A6",
+  "name": "동해선 광역전철",
+  "route": "train"
+ },
+ "대경": {
+  "colour": "#0054A6",
+  "name": "대경선",
+  "route": "train"
  }
 }

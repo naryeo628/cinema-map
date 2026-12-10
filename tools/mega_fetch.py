@@ -14,16 +14,13 @@ for no, nm in pairs:
     if nm and no not in seen:
         seen.add(no); branches.append((no, nm))
 
-raw = open(os.path.join(D, "mega_raw.txt"), encoding="utf-8").read()
-def sect(name):
-    m = re.search(r"\[" + re.escape(name) + r"(?:\(\d+\))?\]\n(.+)", raw)
-    return [x.strip() for x in m.group(1).split(",")] if m else []
-want = {n: "서울" for n in sect("서울")}
-want.update({n: "경기" for n in sect("경기")})
+SIDO = ("서울특별시|부산광역시|대구광역시|인천광역시|광주광역시|대전광역시|울산광역시|"
+        "세종특별자치시|경기도|강원특별자치도|강원도|충청북도|충청남도|전북특별자치도|"
+        "전남광주통합특별시|"
+        "전라북도|전라남도|경상북도|경상남도|제주특별자치도")
 
 out = []
 for no, nm in branches:
-    if nm not in want: continue
     if "휴관" in nm: continue
     p = subprocess.run(["curl", "-s", "-m", "25", "-A", UA,
         "-H", "Content-Type: application/json;charset=UTF-8",
@@ -32,17 +29,17 @@ for no, nm in branches:
         "-X", "POST", "https://www.megabox.co.kr/on/oh/ohc/Brch/infoPage.do",
         "-d", json.dumps({"brchNo": no})], capture_output=True, text=True)
     body = p.stdout
-    addr = re.findall(r"(?:서울특별시|경기도|인천광역시)[^<\"']{5,80}", body)
+    addr = re.findall(r"(?:" + SIDO + r")[^<\"']{5,80}", body)
     addr = html.unescape(addr[0]).strip() if addr else ""
     if "테헤란로 87길 22 도심공항터미널" in addr: addr = ""
-    coords = re.findall(r"(3[5-8]\.\d{4,})\s*,\s*(12[6-9]\.\d{4,})", body)
+    coords = re.findall(r"(3[3-8]\.\d{4,})\s*,\s*(1(?:2[5-9]|3[01])\.\d{4,})", body)
     if not coords:
-        la = re.findall(r"[\"']?(?:lat|latitude|brchLat)[\"']?\s*[:=]\s*[\"']?(3[5-8]\.\d{4,})", body)
-        lo = re.findall(r"[\"']?(?:lon|lng|longitude|brchLon)[\"']?\s*[:=]\s*[\"']?(12[6-9]\.\d{4,})", body)
+        la = re.findall(r"[\"']?(?:lat|latitude|brchLat)[\"']?\s*[:=]\s*[\"']?(3[3-8]\.\d{4,})", body)
+        lo = re.findall(r"[\"']?(?:lon|lng|longitude|brchLon)[\"']?\s*[:=]\s*[\"']?(1(?:2[5-9]|3[01])\.\d{4,})", body)
         coords = [(la[0], lo[0])] if la and lo else []
     fac = re.findall(r'<i class="iconset [^"]*"></i>([^<]+)', body)
     fac = [html.unescape(f).strip() for f in fac]
-    rec = {"brchNo": no, "name": nm, "region": want[nm], "addr": addr, "facilities": fac}
+    rec = {"brchNo": no, "name": nm, "addr": addr, "facilities": fac}
     if coords:
         rec["lat"] = float(coords[0][0]); rec["lng"] = float(coords[0][1])
     out.append(rec)
