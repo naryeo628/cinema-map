@@ -556,6 +556,15 @@
             }
         }
 
+        // 해제한 칩은 아직 선택된 칩들 뒤로 보낸다. 선택된 것들이 항상 앞에 모여 있도록.
+        function demote(btn) {
+            const box = btn.parentElement;
+            if (!box) return;
+            const on = [...box.children].filter(c => c !== btn && c.getAttribute("aria-pressed") === "true");
+            const ref = on.length ? on[on.length - 1].nextSibling : box.firstChild;
+            if (ref !== btn) box.insertBefore(btn, ref);
+        }
+
         function chip(label, set, cls, extra) {
             const b = document.createElement("button");
             b.className = "chip " + cls;
@@ -581,7 +590,10 @@
                     setHint(label, true);
                     hintLockUntil = Date.now() + 600;
                 }
-                if (!on && cls === "special") { promote(b, true); saveOrder(label); }
+                if (cls === "special") {
+                    if (on) demote(b);
+                    else { promote(b, true); saveOrder(label); }
+                }
                 render();
             };
             return b;
